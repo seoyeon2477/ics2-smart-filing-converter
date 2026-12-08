@@ -7,13 +7,13 @@ HEADERS=['FWO No.','Container No.','외포장단위','QTY(외포장단위수량)
 
 def extract(data):
     with fitz.open(stream=data,filetype='pdf') as doc:
-        text=doc[0].get_text(sort=True)
+        text='\n'.join(page.get_text(sort=True) for page in doc)
     ids=set(re.findall(r'\bGLVSKR\d+\b',text))
     if len(ids)!=1: raise ValueError('GLVSKR HBL 번호 확인 필요')
     bl=ids.pop()
-    hs=re.search(r'HS\s*CODE\s*:?\s*([\d,; /]+)',text,re.I)
-    codes=list(dict.fromkeys(re.findall(r'\b\d{6}\b',hs.group(1)))) if hs else []
-    pattern=r'\b([A-Z]{4}\d{7})\s+([A-Z0-9-]+)\s+([\d,]+)\s+PACKAGES?\s+([\d,.]+)\s+KGS?\s+([\d,.]+)\s+CBM'
+    hs=re.search(r'HS\s*CODE\s*:?\s*([\d.,; /]+)',text,re.I)
+    codes=list(dict.fromkeys(c.replace('.','') for c in re.findall(r'\b\d{4}\.?\d{2}\b',hs.group(1)))) if hs else []
+    pattern=r'\b([A-Z]{4}\d{7})\s+([A-Z0-9-]+)\s+([\d,]+)\s+[A-Z]{2,}\s+([\d,.]+)\s+KGS?\s+([\d,.]+)\s+CBM'
     rows=[]; seen=set()
     for c,seal,q,w,v in re.findall(pattern,text,re.I):
         if c in seen: raise ValueError('중복 컨테이너: '+c)
