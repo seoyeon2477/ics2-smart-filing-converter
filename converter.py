@@ -19,13 +19,21 @@ def extract(data):
         if c in seen: raise ValueError('중복 컨테이너: '+c)
         seen.add(c)
         rows.append(['',c,'GT',int(q.replace(',','')),'',float(w.replace(',','')),float(v.replace(',','')),'',bl,''])
+    if not rows:
+        single=re.findall(r'\b([A-Z]{4}\d{7})/([A-Z0-9]+)',text)
+        mq=re.search(r'([\d,]+)\s+[A-Z]{2,}\s+SHIPPER',text,re.I)
+        mw=re.search(r'([\d,.]+)\s+KGS\b',text,re.I)
+        mv=re.search(r'([\d,.]+)\s+CBM\b',text,re.I)
+        if len(single)==1 and mq and mw and mv:
+            c,seal=single[0]; seen.add(c)
+            rows.append(['',c,'GT',int(mq.group(1).replace(',','')),'',float(mw.group(1).replace(',','')),float(mv.group(1).replace(',','')),'',bl,''])
     if not rows: raise ValueError('컨테이너 상세행 추출 실패: PDF 양식 확인 필요')
     listed=set(re.findall(r'\b([A-Z]{4}\d{7})\s*/',text))
     warnings=[]
     if listed and listed!=seen: warnings.append('컨테이너 목록과 상세행 불일치')
     if not codes: warnings.append('HS CODE 추출 실패')
     if len(codes)>1: warnings.append('복수 HS CODE별 행 생성 및 동일 수치 반복: 실제 적입 및 수량·중량·용적 확인 필요')
-    for i,pat in [(3,r'([\d,]+)\s+PACKAGES?'),(5,r'([\d,.]+)\s+KGS?'),(6,r'([\d,.]+)\s+CBM')]:
+    for i,pat in [(3,r'([\d,]+)\s+[A-Z]{2,}\s+SHIPPER'),(5,r'([\d,.]+)\s+KGS?'),(6,r'([\d,.]+)\s+CBM')]:
         m=re.search(pat,text,re.I)
         if m and sum(Decimal(str(r[i])) for r in rows)!=Decimal(m.group(1).replace(',','')): warnings.append(HEADERS[i]+' 합계 확인 필요')
     n=len(codes) or 1
