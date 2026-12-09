@@ -28,7 +28,8 @@ def extract(data):
     for i,pat in [(3,r'([\d,]+)\s+PACKAGES?'),(5,r'([\d,.]+)\s+KGS?'),(6,r'([\d,.]+)\s+CBM')]:
         m=re.search(pat,text,re.I)
         if m and sum(Decimal(str(r[i])) for r in rows)!=Decimal(m.group(1).replace(',','')): warnings.append(HEADERS[i]+' 합계 확인 필요')
-    return [r[:4]+[code]+r[5:] for r in rows for code in (codes or [''])],warnings
+    n=len(codes) or 1
+    return [r[:3]+[r[3]/n]+[code]+[round(r[5]/n,2),round(r[6]/n,3)]+r[7:] for r in rows for code in (codes or [''])],warnings
 
 def export(template,rows):
     # Patch only cell contents in original OOXML, retaining validation extensions and other sheets.
